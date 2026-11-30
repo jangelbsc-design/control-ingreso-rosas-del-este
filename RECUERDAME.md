@@ -660,7 +660,7 @@ sigue sirviendo el `config.js` viejo con la URL anterior.
 
 | Pestaña | `filaEncabezado` | `mz` | `estado` | `cancelado` | `anio` | `filas2240` |
 |---|---|---|---|---|---|---|
-| `PROPIETARIOS` | 1 | 0 | 3 | 7 | 8 | `[56]` |
+| `PROPIETARIOS` | 1 | 0 | 3 | 7 | 8 | `[61]` |
 
 Debe incluir además
 `"destino": "PROPIETARIOS (ESTADO, CANCELADO, Año)"` y
@@ -677,6 +677,21 @@ los dos `.gs` copiados a `.js`; harness de mapeo/pago **9/9 OK**; harness del
 Apps Script **23/23 OK** contra `Codigo-para-pegar.gs` y `Bitacora.gs`
 (pago, deshacer, `Hoja1` intacta, fórmulas, manzano duplicado, columnas
 faltantes y reversión ante fallo de escritura).
+
+**Corrección de datos (30/11/2026).** Se alineó `PROPIETARIOS` con `Hoja1`
+para que la app muestre exactamente lo mismo: se agregaron los **5 manzanos
+que faltaban** (`M21-18`, `M22-05`, `M22-10`, `M22-12`, `M22-13`), se
+corrigieron **17 años** de la columna I y se quitaron las 5 filas sobrantes
+94–98 (solo tenían `Año`). Se conservaron los datos propios de
+`PROPIETARIOS` (propietario, celular, placa, piscina, ubicación y estado) y
+las dos diferencias de estado `M21-44`/`M22-44` (VIGENTE en PROPIETARIOS,
+MOROSO en Hoja1). Verificación: **97/97 manzanos**, 0 diferencias de mes
+(H vs Hoja1 K) y año (I vs Hoja1 L), 0 cambios en las 92 filas existentes,
+sin fórmulas y sin filas vacías. La pestaña de respaldo quedó como
+`PROPIETARIOS backup 20261130-155212` (gid `156319314`). Por las 5 filas
+nuevas, `M22-40` pasó de la fila 56 a la **61**. La acción temporal de
+reparación se retiró del Apps Script y la implementación de producción quedó
+limpia (@5).
 
 ---
 
