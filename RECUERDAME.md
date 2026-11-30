@@ -698,7 +698,9 @@ limpia (@5).
 *Última actualización: noviembre 2026 (v28: **el mes y el año pagados se
 migraron a `PROPIETARIOS`** — `CANCELADO` en H y `Año` en I; la app y
 `updatePago` ya no leen ni escriben `Hoja1`; se conserva deshacer a mora,
-reversión si falla y auditoría en la bitácora — sección 14. Antes: v27
+reversión si falla y auditoría en la bitácora; el 30/11/2026 se alineó
+`PROPIETARIOS` con `Hoja1` (97 filas, 5 altas, 17 años corregidos, respaldo
+`PROPIETARIOS backup 20261130-155212`) — sección 14. Antes: v27
 (23/11/2026): registrar pago operativo en producción, web app en un proyecto
 independiente de Apps Script, diagnóstico `?action=diag` y encabezado de
 `Hoja1` en la fila 2. Antes: v24: selector de piscina solo para Admin, con
