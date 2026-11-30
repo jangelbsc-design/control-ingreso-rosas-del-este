@@ -80,12 +80,12 @@ var CFG = {
   // Pestañas
   TAB_USERS: "Usuarios",          // USUARIO · CONTRASEÑA · [ROL]
   TAB_PROPIETARIOS: "PROPIETARIOS",
-  TAB_CANCELADO: "Hoja1",
+  TAB_CANCELADO: "PROPIETARIOS",  // el mes/año pagados viven aquí
 
-  // Columnas del aviso CANCELADO (mismas que js/config.js)
+  // Columnas del aviso CANCELADO (H y I de PROPIETARIOS)
   COL_CANCELADO: "CANCELADO",
-  COL_CANCELADO_MZ: "MAZANO",     // ojo: con Z, así está en la hoja
-  COL_CANCELADO_ANIO: "GESTIÓN",
+  COL_CANCELADO_MZ: "MANZANO",
+  COL_CANCELADO_ANIO: "AÑO",
 
   // Firmas de tokens. CAMBIÁLAS por algo propio antes de deployar.
   SECRET: "CAMBIAME_POR_UN_STRING_LARGO_Y_ALEATORIO",

@@ -1,13 +1,13 @@
 /* Service Worker · Urbanización Rosas del Este */
-var CACHE = "rde-app-v27";
+var CACHE = "rde-app-v28";
 var ASSETS = [
   "./",
   "./index.html",
-  "./styles.css?v=27",
-  "./js/config.js?v=27",
-  "./js/utils.js?v=27",
-  "./js/app.js?v=27",
-  "./manifest.webmanifest?v=27",
+  "./styles.css?v=28",
+  "./js/config.js?v=28",
+  "./js/utils.js?v=28",
+  "./js/app.js?v=28",
+  "./manifest.webmanifest?v=28",
   "./icons/logo-192.png",
   "./icons/logo-512.png",
   "./icons/logo-maskable-512.png",

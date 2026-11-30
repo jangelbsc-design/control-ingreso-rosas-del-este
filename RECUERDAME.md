@@ -62,7 +62,7 @@ Todo se configura en **`js/config.js`**:
 | `COUNTRY_CODE` | Prefijo del país para llamadas/WhatsApp (Bolivia = 591) | `591` |
 | `AUTO_REFRESH_MIN` | Minutos entre recargas automáticas (0 = desactivado, ahora recarga sola cada 5 min) | `5` |
 | `BITACORA_URL` | URL del web app de Apps Script (sección 10) | la `/exec` configurada |
-| `APP_VERSION` | Número de versión visible en la Bitácora (útil para detectar teléfonos desactualizados) | `27` |
+| `APP_VERSION` | Número de versión visible en la Bitácora (útil para detectar teléfonos desactualizados) | `28` |
 | `QR_IMAGE` | Ruta de la imagen del QR de pago que se adjunta a los recordatorios | `imágenes/QR pago expensas.jpeg` |
 
 ### 3.3 Columnas de la hoja
@@ -77,9 +77,10 @@ La app **reconoce las columnas automáticamente** por su nombre. Reconoce cualqu
 | Ubicación | `UBICACIÓN`, `UBICACION GPS`, `GPS`, `COORDENADAS`, `LATITUD` (muestra un mini mapa en la ficha) |
 | Estado | `ESTADO`, `MOROSO` (acepta `VIGENTE` / `EN MORA` / `MOROSO`) |
 | Piscina | `PISCINA`, `MANILLAS`, `MANILLA` (sale discreta en la tarjeta y en la ficha; ver 3.6) |
-| (opcional) | `TIPO`, `SITUACION`, `CANCELADO`, `COMENTARIO`, `GESTIÓN DE COBRANZAS` se muestran como "Detalles" extra en la ficha |
+| Pago | `CANCELADO` (mes) y `AÑO`, `ANO`, `ANIO`, `YEAR` (año) — se muestran en la ficha; ver sección 14 |
+| (opcional) | `TIPO`, `SITUACION`, `COMENTARIO`, `GESTIÓN DE COBRANZAS` se muestran como "Detalles" extra en la ficha |
 
-Tu pestaña `PROPIETARIOS` tiene exactamente: `MANZANO · PROPIETARIO · CELULAR · ESTADO · PLACA · PISCINA · UBICACIÓN`. Solo quedó pendiente tu parte: **llenar la columna PLACA** con las carrocerías de cada vecino.
+Tu pestaña `PROPIETARIOS` tiene exactamente: `MANZANO · PROPIETARIO · CELULAR · ESTADO · PLACA · PISCINA · UBICACIÓN · CANCELADO · Año`. Solo quedó pendiente tu parte: **llenar la columna PLACA** con las carrocerías de cada vecino.
 
 ### 3.3.1 Columna PLACA (varios vehículos en una casilla)
 
@@ -119,7 +120,7 @@ Si la columna queda como *número*, Google **borra** (envía vacías) las casill
 También funcionan `7603 6960 - 7903 9893`, `76-036-960` o `+591 7123-4567`. La app reconoce cada número, los muestra separados (sin el prefijo +591) y al tocarlos ofrece Llamar / WhatsApp con el prefijo del país (591).
 
 ### 3.6 Columna PISCINA (las manillas del vecino) — v24
-La columna `PISCINA` **está en la misma pestaña `PROPIETARIOS`**, así que la app la lee con todo lo demás (no hay que descargar nada aparte, a diferencia de CANCELADO). Es un dato de **consulta y asignación**: la app no cobra ni descuenta nada con este dato.
+La columna `PISCINA` **está en la misma pestaña `PROPIETARIOS`**, así que la app la lee con todo lo demás (no hay que descargar nada aparte; `CANCELADO` y `Año` también están ahí, ver sección 14). Es un dato de **consulta y asignación**: la app no cobra ni descuenta nada con este dato.
 
 Se muestra **discreta**, en dos sitios:
 
@@ -136,7 +137,7 @@ Se muestra **discreta**, en dos sitios:
 └─────────────────────────────────────┘
 ```
 
-**2) En la ficha del vecino** — La piscina se muestra como un **chip** debajo del letrero de estado, alineado a la derecha (el cuadro CANCELADO, si existe, es un aviso aparte):
+**2) En la ficha del vecino** — La piscina se muestra como un **chip** debajo del letrero de estado, alineado a la derecha (el cuadro CANCELADO sale de las columnas H/I de la misma pestaña, ver sección 14):
 
 ```
 EN MORA                        ┌──────────────┐
@@ -486,11 +487,11 @@ Ambos se mandan por WhatsApp o se copian al portapapeles.
 
 ---
 
-## 14. Aviso de "CANCELADO" (última cuota pagada) — v19
+## 14. Aviso de "CANCELADO" (último mes pagado) — v28
 
 En la **esquina superior derecha de la ficha del vecino**, al lado opuesto del
 letrero de estado (ACCESO AUTORIZADO / EN MORA), sale una cajita con el rótulo
-**CANCELADO** y la última cuota que pagó ese vecino.
+**CANCELADO** y el último mes que pagó ese vecino, con su año.
 
 ```
 EN MORA                                  ┌──────────────┐
@@ -499,109 +500,80 @@ Tiene deudas pendientes · verificar...   │ CANCELADO    │
                                          └──────────────┘
 ```
 
-### 14.1 Por qué hace falta una segunda descarga
+### 14.1 De dónde sale (una sola pestaña)
 
-La columna CANCELADO **NO está en la pestaña `PROPIETARIOS`** (la que lee la
-app). Vive en otra pestaña del mismo documento: **`Hoja1`**. Por eso la app la
-descarga **aparte** y la cruza con los vecinos **por manzano**.
+La columna **`CANCELADO`** está en la **misma pestaña `PROPIETARIOS`**
+(columna **H**) y el año está en la columna de al lado, **I**, con encabezado
+**`Año`**. La app lee las dos con la **misma descarga de vecinos**: ya no hay
+una segunda descarga ni se toca `Hoja1`.
 
-Pestañas del documento: `Hoja1`, `Residentes`, `PROPIETARIOS`, `Bitacora`,
-`Usuarios`, `Hoja 6`.
+Encabezados reales de `PROPIETARIOS`:
 
-En `Hoja1` la columna se llama `CANCELADO` y el **manzano** está en `MAZANO`
-(con una sola Z). El texto sale **literal**, tal cual está en la hoja.
+```
+A MANZANO · B PROPIETARIO · C CELULAR · D ESTADO · E PLACA · F PISCINA
+G UBICACIÓN · H CANCELADO · I Año
+```
 
-### 14.2 El año (columna de al lado)
+### 14.2 Cómo se arma el texto
 
-El año **no va dentro de CANCELADO**, va en la columna de al lado. Esa columna
-**no tiene título** (viene vacía), por eso no se puede buscar por nombre; la app
-toma la columna inmediatamente a la derecha de CANCELADO y **solo la acepta si
-el valor es un año de 4 dígitos**.
+El texto sale de **mes (H) + año (I)**. El año se agrega **solo si** tiene
+4 dígitos y el mes todavía no trae un año escrito:
 
-El año se agrega **solo si el texto todavía no trae uno**:
+| En H (CANCELADO) | En I (Año) | Se muestra | Por qué |
+|---|---|---|---|
+| `Enero` | `2025` | **Enero 2025** | no traía año, se agrega el de I |
+| `Mayo` | `2026` | **Mayo 2026** | ídem |
+| `Agosto // 25` | `2026` | **Agosto // 25** | ya traía año abreviado, **no** se repite |
+| `No Pagó 2025` | `2025` | **No Pagó 2025** | ya traía año completo, no se repite |
+| `Noviembre` | vacío | **Noviembre** | sin año en la hoja, se muestra solo el mes |
 
-| En la hoja | Se muestra | Por qué |
-|---|---|---|
-| `Enero` | **Enero 2025** | no traía año, se agrega el de al lado |
-| `Mayo` | **Mayo 2026** | ídem |
-| `Agosto // 25` | **Agosto // 25** | ya traía año abreviado, **no** se repite |
-| `No Pagó 2025` | **No Pagó 2025** | ya traía año completo, no se repite |
-| `Mayo // 26 - Septiembre // 26` | sin cambios | ya trae años |
-
-Resultado con los datos reales: **77 de 93** vecinos con año completo y **16**
-con el año abreviado que ya venía en la hoja.
-
-Para quitarlo y dejar solo el mes: en `js/config.js` poner
-`COL_CANCELADO_ANIO: ""`.
+Para **ocultar** el aviso sin borrar datos: en `js/config.js` poner
+`MOSTRAR_CANCELADO: false`. La app sigue leyendo las columnas y todo lo demás
+funciona igual; simplemente no pinta la cajita.
 
 ### 14.3 Configuración (`js/config.js`)
 
 ```js
-SHEET_CANCELADO: "Hoja1",   // pestaña donde está la columna
-COL_CANCELADO: "CANCELADO", // columna a mostrar
-COL_CANCELADO_MZ: "MAZANO", // columna del manzano, para emparejar
-COL_CANCELADO_ANIO: "GESTIÓN"  // "" = mostrar solo el mes
+MOSTRAR_CANCELADO: true,   // false = no mostrar el aviso
 ```
 
-Poner `SHEET_CANCELADO: ""` **apaga el aviso por completo**.
+Ya **no existen** `SHEET_CANCELADO`, `COL_CANCELADO` ni `COL_CANCELADO_MZ`.
+Los encabezados se reconocen solos, como el resto de las columnas:
 
-### 14.4 Cómo funciona (y por qué no puede romper la app)
+| Dato | Encabezados que acepta |
+|---|---|
+| Mes pagado | `CANCELADO`, `MES PAGADO`, `MES CANCELADO` |
+| Año pagado | `AÑO`, `ANO`, `ANIO`, `YEAR`, `GESTIÓN` |
 
-Todo el código está **al final de `js/app.js`** y lo único que se tocó del
-código que ya existía son **DOS líneas**:
+### 14.4 Cómo funciona
 
-- en `finalize()`: `cargarCancelado(rows);` (después de `afterLoad()`)
-- en `openDetail()`: `pintarCancelado(r);`
+Todo vive en `js/app.js` y se apoya en la carga normal de vecinos:
 
 | Función | Qué hace |
 |---|---|
-| `claveManzano(txt)` | compara manzanos **por sus números**: "M21 - 20", "m21-20" y "M21 - 20 " son el mismo |
-| `cargarCancelado(rows)` | descarga `Hoja1` con `loadViaJSONP` y guarda `r.cancelado` en cada vecino |
-| `mapaCancelado(cols, records)` | devuelve `{ "21-20": "Enero 2025", ... }` |
+| `mapColumns()` | detecta las columnas `CANCELADO` y `Año`; las saca de los "Detalles" extra |
+| `buildRows()` | lee H e I y guarda `r.cancelado`, `r.canceladoMes` y `r.canceladoAnio` |
 | `textoYaTieneAnio(txt)` | `/\d{4}/` o `/\/\/\s*\d/` → ya trae año, no se le suma otro |
-| `cacheCancelado()` | recupera el mapa de `localStorage` para que offline también salga |
 | `pintarCancelado(r)` | pinta la cajita; si no hay texto, **no pinta nada** |
+| `cacheRows()` | guarda los mismos campos en `localStorage`, así el aviso también sale sin internet |
 
-**La regla de oro: si la hoja del aviso falla, la app sigue funcionando
-exactamente igual, solo que sin el aviso.** Nunca rompe la carga de los
-vecinos. Esto está probado: con `SHEET_CANCELADO: ""` los 93 vecinos cargan,
-0 errores y ninguna vista se rompe.
+**La regla de oro sigue igual: si las columnas H/I faltan o están vacías, la
+app funciona exactamente igual, solo que sin el aviso.** No hay una descarga
+aparte que pueda fallar.
 
-El aviso se guarda en `localStorage` (`rde_cancelado_v1`), así que también
-funciona sin internet.
+La regla de `COLUMN_RULES` para `cancelado` va **antes** de la regla de
+teléfono: la palabra "cancelado" contiene "cel" y, si va después, la columna H
+se confunde con un celular. Ese fue el único bug de mapeo de esta migración.
 
-### 14.5 La trampa de Google (no volver a tropezar)
+### 14.5 Pruebas de esta versión
 
-`gviz` **no siempre devuelve los títulos de columna**. En `Hoja1` devuelve
-`cols` como letras (`"A","B","C"…`) y **la fila de encabezados cae dentro de
-los datos**, no aparte:
-
-```
-cols  = ["A","B","C",…,"T"]
-rows[0] = [null,null,"MAZANO",…,"CANCELADO",null,"ESTADO",…]
-```
-
-La primera versión buscaba "CANCELADO" en `cols` y dio **0 avisos**. Por eso
-`mapaCancelado()` busca el encabezado **primero en `cols` y si no lo encuentra
-lo busca en `records[0]`**, y en ese caso arranca los datos en la fila 1. Así
-funciona con las dos formas de respuesta de Google.
-
-### 14.6 Bugs encontrados (y cómo se verificaron)
-
-1. **0 avisos**: la trampa de arriba. El bug más grave.
-2. **`cacheCancelado()` podía devolver `null`** y el acceso por corchetes
-   reventaba la ficha. Ahora se comprueba antes.
-3. **Falsa alarma de solapamiento**: un script marcó `seChocan: true` en las
-   93 fichas. Al medir el texto con `Range` en vez del rectángulo de la caja,
-   el solapamiento era **0**. El `padding-right` reserva el espacio pero el
-   rectángulo del elemento sigue midiendo el ancho completo. **Para medir texto
-   hay que usar `Range`, no `getBoundingClientRect` del elemento.**
-4. Con un texto largo (`Mayo // 26 - Septiembre // 26`) sí podía pisar el
-   letrero, así que se le puso `padding-right: 165px` al título y al subtítulo
-   cuando hay aviso (clase `con-aviso`).
-
-Verificación final: **93/93 fichas con aviso, 0 solapes, 0 errores de consola,
-las 4 vistas abren**, `node --check js/app.js` OK y sin mojibake.
+- `node --check js/app.js` OK.
+- Harness de mapeo y pago: **9/9 OK** (combina mes+año, reconoce `AÑO` en
+  mayúsculas, no duplica el año abreviado, excluye H/I de "Detalles",
+  `MOSTRAR_CANCELADO:false` oculta y las columnas faltantes no rompen).
+- Harness del Apps Script: **23/23 OK** (pago escribe solo `PROPIETARIOS`,
+  `Hoja1` queda intacta, deshacer conserva mes/año, rechaza fórmulas y
+  manzanos duplicados, y revierte si falla una escritura).
 
 ---
 
@@ -622,20 +594,22 @@ las 4 vistas abren**, `node --check js/app.js` OK y sin mojibake.
 
 ---
 
-## 14. Registrar pago desde la app (v25–v27, solo Admin) — PROBADO EN PRODUCCIÓN
+## 14. Registrar pago desde la app (v28, solo Admin) — PROPIETARIOS única
 
 Problema que resuelve: si un vecino paga en efectivo y el admin no tiene a
 mano la hoja de Google, antes no había forma de cambiar su estado. Ahora
 desde la **ficha del vecino** aparece el botón **«Registrar pago»** (solo
 Admin). Se elige **mes** y **año**, y con un solo toque se escriben en la
-hoja, en una sola llamada:
+hoja, en una sola llamada y **solo en `PROPIETARIOS`**:
 
 | Pestaña | Celda | Valor |
 |---|---|---|
 | `PROPIETARIOS` | `ESTADO` | `VIGENTE` |
-| `Hoja1` | `CANCELADO` | el mes elegido (ej. `Noviembre`) |
-| `Hoja1` | `GESTIÓN` | el año elegido (ej. `2026`) |
-| `Hoja1` | `ESTADO` | `VIGENTE` |
+| `PROPIETARIOS` | `CANCELADO` (H) | el mes elegido (ej. `Noviembre`) |
+| `PROPIETARIOS` | `Año` (I) | el año elegido (ej. `2026`) |
+
+La pestaña **`Hoja1` ya no se lee ni se escribe**. Queda como histórico; no
+hace falta borrarla ni moverla.
 
 La ficha muestra enseguida `ACCESO AUTORIZADO` y el aviso `Cancelado:
 Noviembre 2026`. Si Google falla, **todo se revierte** y sale un aviso de
@@ -643,79 +617,78 @@ error. El guardia ve el cambio al recargar o en hasta 5 minutos (recarga
 automática).
 
 El mismo panel tiene **«Marcar en mora (deshacer)»** por si se registró un
-pago por error: cambia el estado a `MOROSO` en las dos pestañas pero **no
-toca el mes pagado**.
+pago por error: cambia `ESTADO` a `MOROSO` en `PROPIETARIOS` pero **no toca
+el mes ni el año pagados** (H/I quedan como estaban).
 
 Cada operación queda registrada en la **bitácora** con `ORIGEN = PAGO`, la
 nota (`Pago registrado: Noviembre 2026 · por <usuario>` o `Marcado en mora`)
 y la hora del dispositivo.
 
-**Importante:** el cambio va en `server/Bitacora.gs` (nueva acción
-`updatePago`). Ese archivo **NO se sube con git**: hay que abrir el proyecto
-de Apps Script, reemplazar todo el código por el contenido de
-`server/Bitacora.gs` (o mejor: `server/Codigo-para-pegar.gs`, igual pero sin
-el encabezado largo), guardar y hacer **Nueva implementación** (misma URL
-`/exec`, ejecutar como *Yo*, acceso *Cualquier persona*). Sin ese paso el
-botón dará `Acción inválida: updatePago`. Si sale `Illegal return statement`,
-es que el pegado quedó a medias: borrar todo y pegar el archivo completo.
-Instructivo completo en `INSTRUCTIVO-PAGOS.md`.
+**v28 — migración a una sola pestaña.** Hasta la v27 el pago escribía
+`Hoja1.CANCELADO`, `Hoja1.GESTIÓN` y `Hoja1.ESTADO`, además de
+`PROPIETARIOS.ESTADO`. La v28 usa las columnas nuevas **H `CANCELADO`** e
+**I `Año`** de `PROPIETARIOS` y ya no toca `Hoja1`. El endpoint nuevo ignora
+cualquier `sheetCancelado` que mande un cliente viejo.
 
-**v26 → v27 — web app en un proyecto INDEPENDIENTE.** La v26 estaba atada a
-un documento de Sheets y, cuando ese documento se movió/desapareció, el
-endpoint empezó a devolver `HTTP 404` con la página «Lo sentimos, el archivo
-que has solicitado no existe». Por eso el script se mudó a un proyecto
-**independiente** en `script.google.com` (`ROSAS - BITACORA OFICIAL`), **no
-vinculado a ninguna hoja**. Sigue funcionando porque usa `openByUrl` con el ID
-fijo en la línea 5 (`1YdYeE6JLRlP5FsxI9TprBFiQ0lbYEXUO`), así que el
-documento contenedor no importa. URL registrada en `BITACORA_URL` (v27):
+**Orden de despliegue:** pegar el script nuevo y crear la **nueva versión**
+en Apps Script; después publicar la app v28. Si un celular queda con la v27,
+esa versión sigue leyendo `Hoja1` y no verá los pagos nuevos: cerrar y abrir
+la app 1–2 veces para que tome la v28.
+
+**Importante:** el cambio va en `server/Bitacora.gs` (acción `updatePago`).
+Ese archivo **NO se sube con git**: hay que abrir el proyecto de Apps Script,
+reemplazar todo el código por el contenido de `server/Bitacora.gs` (o mejor:
+`server/Codigo-para-pegar.gs`, igual pero sin el encabezado largo), guardar y
+hacer **Nueva implementación** (misma URL `/exec`, ejecutar como *Yo*,
+acceso *Cualquier persona*). Sin ese paso el botón dará `Acción inválida:
+updatePago`. Si sale `Illegal return statement`, es que el pegado quedó a
+medias: borrar todo y pegar el archivo completo. Instructivo completo en
+`INSTRUCTIVO-PAGOS.md`.
+
+**URL del web app (v28):**
 
 `https://script.google.com/macros/s/AKfycbxv4KBZdUdgCuKHrmT2yvzYIuGrrYFaC7g7gS54sgQK7P2crEmPP_OHG5zcERdQipdApg/exec`
 
-Verificado en vivo: `?action=diag` devuelve JSON con el documento y las dos
-pestañas, y `?action=list` devuelve la bitácora real. Si en el futuro se
-regenera el deploy, cambiar la URL acá **y subir `APP_VERSION` + los `?v=`**,
-porque si no el Service Worker sigue sirviendo el `config.js` viejo con la
-URL anterior.
+Vive en un proyecto **independiente** de Apps Script (`ROSAS - BITACORA
+OFICIAL`), no vinculado a ninguna hoja. Usa `openByUrl` con el ID fijo en la
+línea 5 (`1YdYeE6JLRlP5FsxI9TprBFiQ0lbYEXUO`), así que el documento
+contenedor no importa. Si en el futuro se regenera el deploy, cambiar la URL
+acá **y subir `APP_VERSION` + los `?v=`**, porque si no el Service Worker
+sigue sirviendo el `config.js` viejo con la URL anterior.
 
-**Ajuste v27:** `colByNames_()` ahora recorre **primero los nombres pedidos** y
-después las columnas. Antes, en `Hoja1`, `SITUACION` (columna E) le ganaba a
-`ESTADO` (columna M) porque aparece antes en la hoja; la escritura real ya
-usaba una lista sin `situacion`, pero el diagnóstico mostraba el índice
-equivocado. Dato medido en la hoja real: `PROPIETARIOS` tiene encabezado en la
-fila **1** y `Hoja1` en la fila **2** (una fila vacía arriba).
+**Cómo debe verse `?action=diag` (v28):**
 
-Verificación usada: `node --check` en los 4 archivos JS + harness con mocks
-de Apps Script, **21/21 pruebas OK** (incluye pago, deshacer, año inválido,
-manzano inexistente, celda con fórmula, y regresión de `updatePool` y
-bitácora), más un segundo harness con **11/11** sobre el caso real de
-`Hoja1` con filas vacías arriba.
-
-**Ajuste v25.1 (23/11/2026):** `Hoja1` tenía **filas vacías u ocultas arriba**
-de los encabezados (el script veía `headers` todos vacíos y `mz = -1`, por eso
-respondía `Manzano no encontrado o duplicado (x/0)` para cualquier vecino).
-Ahora `filaEncabezado_()` busca la fila que contiene `MAZANO`/`MANZANO` en las
-primeras 15 filas y `filasPorMz_()` empieza a buscar desde ahí. El diagnóstico
-`?action=diag` devuelve además `filaEncabezado` por pestaña.
-
-**Probado en producción el 23/11/2026 ✅.** Se registró un pago desde la ficha
-y quedó operativo: la app mostró `ACCESO AUTORIZADO`, el aviso con el mes
-pagado y el toast «Guardado en Google Sheets ✓», y la hoja se actualizó en
-las dos pestañas. Valores que debe devolver `?action=diag` en el deploy sano:
-
-| Pestaña | `filaEncabezado` | `mz` | `estado` | `cancelado` | `gestion` | `filas2240` |
+| Pestaña | `filaEncabezado` | `mz` | `estado` | `cancelado` | `anio` | `filas2240` |
 |---|---|---|---|---|---|---|
-| `PROPIETARIOS` | 1 | 0 | 3 | — | — | `[57]` |
-| `Hoja1` | 2 | 2 | 12 | 10 | 11 | `[62]` |
+| `PROPIETARIOS` | 1 | 0 | 3 | 7 | 8 | `[56]` |
 
-Si `mz` sale `-1`, `cancelado`/`gestion` salen `-1`, o `estado` sale `4`
-(columna `SITUACION` en vez de `ESTADO`), el deploy está viejo: volver a pegar
+Debe incluir además
+`"destino": "PROPIETARIOS (ESTADO, CANCELADO, Año)"` y
+`"hoja1": "ignorada: la app solo usa PROPIETARIOS"`. El `filas2240` de la
+tabla es la fila actual de M22-40; puede cambiar si se insertan filas. Si `mz`
+sale `-1`,
+`cancelado` o `anio` salen `-1`, o `estado` sale `4` (columna `SITUACION` en
+vez de `ESTADO`), el deploy está viejo: volver a pegar
 `server/Codigo-para-pegar.gs` y crear una **nueva versión** de la
 implementación.
 
+**Pruebas de la v28:** `node --check` en `app.js`, `config.js`, `sw.js` y en
+los dos `.gs` copiados a `.js`; harness de mapeo/pago **9/9 OK**; harness del
+Apps Script **23/23 OK** contra `Codigo-para-pegar.gs` y `Bitacora.gs`
+(pago, deshacer, `Hoja1` intacta, fórmulas, manzano duplicado, columnas
+faltantes y reversión ante fallo de escritura).
+
 ---
 
-*Última actualización: noviembre 2026 (v27: **registrar pago / mes pagado
-desde la ficha, solo Admin — probado en producción el 23/11/2026 ✅**, escribe `PROPIETARIOS.ESTADO`,
-`Hoja1.CANCELADO`, `Hoja1.GESTIÓN` y `Hoja1.ESTADO` en una sola llamada, con
-reversión si falla, deshacer a mora y auditoría en la bitácora — sección 14.
-Antes: v26 → v27: el web app se mudó a un proyecto **independiente** de Apps Script (`ROSAS - BITACORA OFICIAL`) porque el anterior estaba atado a un documento de Sheets y al desaparecer ese documento el endpoint devolvió HTTP 404; se agregó el diagnóstico `?action=diag` y se corrigió la **fila de encabezados de `Hoja1`** (tenía una fila vacía arriba) — sección 14. Antes: v24: **selector de piscina solo para Admin**, con guardado en Google Sheets que **revierte si falla** y **caché offline actualizado solo al confirmar**; el buscador **conserva el filtro** al cambiar manillas — sección 3.6. Antes: v23: **la tarjeta ya no dice "2 placas"**, solo "Toca para ver ficha"; las placas siguen visibles como plaquitas — sección 3.3.1. Antes: v22 con **el dato de piscina literal de la hoja** — sección 3.6, v21 con el chip de piscina, tarjetas "Manzano X - Lote Y", dos botones abajo Registro/Bitácora, números múltiples por casilla, despliegue automático con Actions, **bitácora sincronizada entre dispositivos** con el web app de Apps Script — sección 10, **login obligatorio para usar la app**, sesión guardada en cada dispositivo, roles Admin/Ingreso y **recordatorios de cobranza (mora) y de pago (vigente) con QR por WhatsApp** — sección 11, **borrado de registros de la bitácora solo para el Admin** — sección 11, **aviso "Sin conexión" con botón Reintentar cuando no hay copia local** — sección 4, **borrados pendientes para que un registro borrado sin internet no reaparezca al sincronizar** — sección 10, **ícono y pantalla de inicio con el logo de la urbanización (PNG en `icons/`)** y **botón "Instalar" en la barra superior (solo Android/Chrome)** — sección 5, **botón atrás del teléfono con "doble atrás para salir"** — sección 12, **bitácora agrupada por día con encabezado negro** — sección 1, y **mini mapa de Google en la ficha con la columna UBICACIÓN** — sección 3.4, con el **bug corregido que impedía que el mapa se mostrara** (v17)). El tutorial de GitHub también referencia el archivo `README.md` del repositorio.*
+*Última actualización: noviembre 2026 (v28: **el mes y el año pagados se
+migraron a `PROPIETARIOS`** — `CANCELADO` en H y `Año` en I; la app y
+`updatePago` ya no leen ni escriben `Hoja1`; se conserva deshacer a mora,
+reversión si falla y auditoría en la bitácora — sección 14. Antes: v27
+(23/11/2026): registrar pago operativo en producción, web app en un proyecto
+independiente de Apps Script, diagnóstico `?action=diag` y encabezado de
+`Hoja1` en la fila 2. Antes: v24: selector de piscina solo para Admin, con
+guardado en Google Sheets y reversión si falla; v23: la tarjeta ya no dice
+"2 placas"; v22: piscina literal de la hoja; v21: chip de piscina, tarjetas
+"Manzano X - Lote Y", bitácora sincronizada, login obligatorio, roles y
+recordatorios por WhatsApp; v20: borrado de bitácora solo para Admin; v19:
+aviso CANCELADO; v17: mini mapa de Google en la ficha.)*

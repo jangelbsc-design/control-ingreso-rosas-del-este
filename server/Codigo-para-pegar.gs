@@ -161,8 +161,9 @@ function setCellSafe_(sh, row, col, val) {
 }
 
 /* Diagnóstico de SOLO LECTURA para la acción updatePago.
-   Devuelve qué documento y qué pestañas ve el script, qué columnas
-   detecta y si encuentra el manzano 22-40. No escribe nada. */
+   Devuelve qué documento ve el script, qué columnas detecta en
+   PROPIETARIOS y si encuentra el manzano 22-40. No escribe nada.
+   La app ya no lee ni escribe Hoja1. */
 function diagPago_() {
   var out = { ok: true, url: SPREADSHEET_URL };
   try {
@@ -170,32 +171,35 @@ function diagPago_() {
     out.doc = ss.getName();
     out.docId = ss.getId();
     out.tabs = ss.getSheets().map(function (s) { return s.getName(); });
+    out.destino = "PROPIETARIOS (ESTADO, CANCELADO, Año)";
 
-    ["PROPIETARIOS", "Hoja1"].forEach(function (name) {
-      var sh = ss.getSheetByName(name);
-      if (!sh) { out[name] = { existe: false }; return; }
-      var d = sh.getDataRange().getValues();
-      var enc = filaEncabezado_(d);
-      var head = enc.headers;
-      var info = {
-        existe: true,
-        filas: d.length,
-        columnas: head.length,
-        filaEncabezado: enc.idx + 1,
-        headers: head.map(function (h) { return String(h == null ? "" : h); }),
-        mz: colByNames_(head, ["manzano", "mazano", "bloque"]),
-        estado: colByNames_(head, ["estado", "moroso", "situacionpago", "situacion"]),
-        cancelado: colByNames_(head, ["cancelado"]),
-        gestion: colByNames_(head, ["gestion", "anio", "year"])
-      };
-      if (info.mz >= 0) {
-        info.filas2240 = filasPorMz_(d, info.mz, "22-40", enc.idx);
-        info.muestraMz = d.slice(enc.idx + 1, enc.idx + 6).map(function (r) {
-          return String(r[info.mz] == null ? "" : r[info.mz]);
-        });
-      }
-      out[name] = info;
-    });
+    var sh = ss.getSheetByName("PROPIETARIOS");
+    if (!sh) {
+      out.PROPIETARIOS = { existe: false };
+      return out;
+    }
+    var d = sh.getDataRange().getValues();
+    var enc = filaEncabezado_(d);
+    var head = enc.headers;
+    var info = {
+      existe: true,
+      filas: d.length,
+      columnas: head.length,
+      filaEncabezado: enc.idx + 1,
+      headers: head.map(function (h) { return String(h == null ? "" : h); }),
+      mz: colByNames_(head, ["manzano", "mazano", "bloque"]),
+      estado: colByNames_(head, ["estado", "moroso", "situacionpago", "situacion"]),
+      cancelado: colByNames_(head, ["cancelado"]),
+      anio: colByNames_(head, ["ano", "anio", "year", "gestion"])
+    };
+    if (info.mz >= 0) {
+      info.filas2240 = filasPorMz_(d, info.mz, "22-40", enc.idx);
+      info.muestraMz = d.slice(enc.idx + 1, enc.idx + 6).map(function (r) {
+        return String(r[info.mz] == null ? "" : r[info.mz]);
+      });
+    }
+    out.PROPIETARIOS = info;
+    out.hoja1 = "ignorada: la app solo usa PROPIETARIOS";
   } catch (err) {
     out.ok = false;
     out.error = String(err);
@@ -313,9 +317,10 @@ function doPost(e) {
       }
     }
 
-    /* REGISTRAR PAGO: escribe el mes pagado y el estado en las DOS
-       pestañas de una sola vez. La app lo llama con estado VIGENTE
-       (pago) o MOROSO (deshacer). Nunca toca una celda con fórmula. */
+    /* REGISTRAR PAGO: escribe el estado y, al registrar un pago,
+       el mes y el año SOLO en PROPIETARIOS. La app ya no toca Hoja1.
+       La app lo llama con estado VIGENTE (pago) o MOROSO (deshacer).
+       Nunca toca una celda con fórmula y revierte lo escrito si falla. */
     if (action === "updatePago") {
       var block = String(body.block || "").trim();
       var estado = String(body.estado || "VIGENTE").trim().toUpperCase();
@@ -332,50 +337,40 @@ function doPost(e) {
       }
 
       var ss = SpreadsheetApp.openByUrl(SPREADSHEET_URL);
-      var shVec = ss.getSheetByName(String(body.sheetVecinos || "PROPIETARIOS"));
-      var shCan = ss.getSheetByName(String(body.sheetCancelado || "Hoja1"));
-      if (!shVec || !shCan) {
-        return outJson_({ ok: false, error: "No se encuentran las pestañas PROPIETARIOS u Hoja1" });
+      var sh = ss.getSheetByName(String(body.sheetVecinos || "PROPIETARIOS"));
+      if (!sh) {
+        return outJson_({ ok: false, error: "No se encuentra la pestaña PROPIETARIOS" });
       }
 
-      var dVec = shVec.getDataRange().getValues();
-      var dCan = shCan.getDataRange().getValues();
-      if (dVec.length < 2 || dCan.length < 2) {
-        return outJson_({ ok: false, error: "Las hojas no tienen datos" });
-      }
-      var encVec = filaEncabezado_(dVec);
-      var encCan = filaEncabezado_(dCan);
-      var hVec = encVec.headers, hCan = encCan.headers;
+      var d = sh.getDataRange().getValues();
+      if (d.length < 2) return outJson_({ ok: false, error: "La hoja no tiene datos" });
+      var enc = filaEncabezado_(d);
+      var head = enc.headers;
 
-      var mzVec = colByNames_(hVec, ["manzano", "mazano", "bloque"]);
-      var esVec = colByNames_(hVec, ["estado", "moroso", "situacionpago", "situacion"]);
-      var mzCan = colByNames_(hCan, ["manzano", "mazano", "bloque"]);
-      var esCan = colByNames_(hCan, ["estado", "moroso", "situacionpago"]);
-      var txtCan = colByNames_(hCan, ["cancelado"]);
-      var anioCan = colByNames_(hCan, ["gestion", "anio", "year"]);
+      var mz = colByNames_(head, ["manzano", "mazano", "bloque"]);
+      var es = colByNames_(head, ["estado", "moroso", "situacionpago", "situacion"]);
+      var colMes = colByNames_(head, ["cancelado"]);
+      var colAnio = colByNames_(head, ["ano", "anio", "year", "gestion"]);
 
-      var filasVec = mzVec >= 0 ? filasPorMz_(dVec, mzVec, clave, encVec.idx) : [];
-      var filasCan = mzCan >= 0 ? filasPorMz_(dCan, mzCan, clave, encCan.idx) : [];
-      if (filasVec.length !== 1 || filasCan.length !== 1) {
+      var filas = mz >= 0 ? filasPorMz_(d, mz, clave, enc.idx) : [];
+      if (filas.length !== 1) {
         return outJson_({ ok: false, error: "Manzano no encontrado o duplicado (" +
-          filasVec.length + "/" + filasCan.length + ")" });
+          filas.length + ")" });
       }
-      if (esVec < 0 || esCan < 0) {
-        return outJson_({ ok: false, error: "Falta la columna ESTADO en alguna pestaña" });
+      if (es < 0) {
+        return outJson_({ ok: false, error: "Falta la columna ESTADO en PROPIETARIOS" });
       }
-      if (estado === "VIGENTE" && (txtCan < 0 || anioCan < 0)) {
-        return outJson_({ ok: false, error: "Faltan las columnas CANCELADO/GESTIÓN" });
+      if (estado === "VIGENTE" && (colMes < 0 || colAnio < 0)) {
+        return outJson_({ ok: false, error: "Faltan las columnas CANCELADO/Año en PROPIETARIOS" });
       }
 
       /* Prevalidar fórmulas ANTES de escribir: si alguna celda destino
          es fórmula, no se modifica nada. */
-      var chk = [
-        [shVec, filasVec[0] + 1, esVec],
-        [shCan, filasCan[0] + 1, esCan]
-      ];
+      var fila = filas[0] + 1;
+      var chk = [[sh, fila, es]];
       if (estado === "VIGENTE") {
-        chk.push([shCan, filasCan[0] + 1, txtCan]);
-        chk.push([shCan, filasCan[0] + 1, anioCan]);
+        chk.push([sh, fila, colMes]);
+        chk.push([sh, fila, colAnio]);
       }
       for (var q = 0; q < chk.length; q++) {
         var c = chk[q];
@@ -384,16 +379,26 @@ function doPost(e) {
         }
       }
 
-      if (estado === "VIGENTE") {
-        if (!setCellSafe_(shCan, filasCan[0] + 1, txtCan, mes)) {
-          return outJson_({ ok: false, error: "No se pudo escribir CANCELADO" });
+      /* Si una escritura falla a mitad, se repone lo anterior. */
+      var previos = {};
+      var escribir = function (col, val, nombre) {
+        previos[col] = sh.getRange(fila, col + 1).getValue();
+        if (!setCellSafe_(sh, fila, col, val)) {
+          throw new Error("No se pudo escribir " + nombre);
         }
-        if (!setCellSafe_(shCan, filasCan[0] + 1, anioCan, anio)) {
-          return outJson_({ ok: false, error: "No se pudo escribir GESTIÓN" });
+      };
+      try {
+        if (estado === "VIGENTE") {
+          escribir(colMes, mes, "CANCELADO");
+          escribir(colAnio, anio, "Año");
         }
+        escribir(es, estado, "ESTADO");
+      } catch (err) {
+        Object.keys(previos).forEach(function (col) {
+          try { sh.getRange(fila, Number(col) + 1).setValue(previos[col]); } catch (e2) { /* sin vuelta atrás */ }
+        });
+        return outJson_({ ok: false, error: String(err) });
       }
-      setCellSafe_(shCan, filasCan[0] + 1, esCan, estado);
-      setCellSafe_(shVec, filasVec[0] + 1, esVec, estado);
 
       return outJson_({ ok: true, block: block, estado: estado, mes: mes, anio: anio });
     }
