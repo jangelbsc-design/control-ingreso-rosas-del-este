@@ -64,8 +64,8 @@ borra el mes ni el año pagados**. Cada acción queda en la bitácora con origen
 >
 > **Cómo debe verse `?action=diag` (v28):** en `PROPIETARIOS`,
 > `"filaEncabezado": 1`, `"mz": 0`, `"estado": 3`, `"cancelado": 7`,
-> `"anio": 8`, `"filas2240": [61]` (hoy; la fila de M22-40 puede cambiar si
-> se insertan filas). Debe incluir
+> `"anio": 8`, `"filas2240": [61]` (índice 0-based; hoy M22-40 está en la
+> fila 62 de la hoja y puede cambiar si se insertan filas). Debe incluir
 > `"destino": "PROPIETARIOS (ESTADO, CANCELADO, Año)"` y
 > `"hoja1": "ignorada: la app solo usa PROPIETARIOS"`. Si `mz` sale `-1`,
 > `cancelado` o `anio` salen `-1`, o `estado` sale `4`, el deploy está viejo.

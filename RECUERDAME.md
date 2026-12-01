@@ -665,8 +665,8 @@ sigue sirviendo el `config.js` viejo con la URL anterior.
 Debe incluir además
 `"destino": "PROPIETARIOS (ESTADO, CANCELADO, Año)"` y
 `"hoja1": "ignorada: la app solo usa PROPIETARIOS"`. El `filas2240` de la
-tabla es la fila actual de M22-40; puede cambiar si se insertan filas. Si `mz`
-sale `-1`,
+tabla es el índice 0-based de M22-40 (hoy fila 62 de la hoja); puede cambiar si
+se insertan filas. Si `mz` sale `-1`,
 `cancelado` o `anio` salen `-1`, o `estado` sale `4` (columna `SITUACION` en
 vez de `ESTADO`), el deploy está viejo: volver a pegar
 `server/Codigo-para-pegar.gs` y crear una **nueva versión** de la
@@ -689,9 +689,9 @@ MOROSO en Hoja1). Verificación: **97/97 manzanos**, 0 diferencias de mes
 (H vs Hoja1 K) y año (I vs Hoja1 L), 0 cambios en las 92 filas existentes,
 sin fórmulas y sin filas vacías. La pestaña de respaldo quedó como
 `PROPIETARIOS backup 20261130-155212` (gid `156319314`). Por las 5 filas
-nuevas, `M22-40` pasó de la fila 56 a la **61**. La acción temporal de
-reparación se retiró del Apps Script y la implementación de producción quedó
-limpia (@5).
+nuevas, `M22-40` pasó del índice 56 al **61** (fila 57 → **62**). La acción
+temporal de reparación se retiró del Apps Script y la implementación de
+producción quedó limpia (@5).
 
 ---
 
